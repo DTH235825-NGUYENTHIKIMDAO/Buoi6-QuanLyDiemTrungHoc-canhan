@@ -25,13 +25,14 @@ namespace QuanLyDiemTrungHoc.Data
 
         public DbSet<PhanCongGiangDay> PhanCongGiangDay { get; set; }
 
+        public virtual DbSet<DangNhap> DangNhaps { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
 
             modelBuilder.Entity<Diem>()
                 .HasOne(d => d.HocSinh)
-                .WithMany()
+                .WithMany(h => h.Diem)
                 .HasForeignKey(d => d.HocSinhID)
                 .OnDelete(DeleteBehavior.NoAction);
 
@@ -43,12 +44,14 @@ namespace QuanLyDiemTrungHoc.Data
 
             modelBuilder.Entity<Diem>()
                 .HasOne(d => d.HocKy)
-                .WithMany()
+                .WithMany(h => h.Diem)
                 .HasForeignKey(d => d.HocKyID)
                 .OnDelete(DeleteBehavior.NoAction);
 
             modelBuilder.Entity<PhanCongGiangDay>()
-               .HasKey(x => x.PCGDID);
+                .HasKey(x => x.PCGDID);
+
+       
         }
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {

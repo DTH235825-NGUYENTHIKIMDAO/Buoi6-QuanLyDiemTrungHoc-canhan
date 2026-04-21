@@ -26,7 +26,7 @@ namespace QuanLyDiemTrungHoc.Data
 
         // Navigation
         public virtual Lop Lop { get; set; }
-
+       // public virtual ICollection<Diem> Diem { get; set; }
         public virtual ObservableCollectionListSource<Diem> Diem { get; } = new();
     }
 }

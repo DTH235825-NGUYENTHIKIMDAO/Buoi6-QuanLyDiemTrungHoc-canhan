@@ -12,6 +12,14 @@ namespace QuanLyDiemTrungHoc.Forms
 {
     public partial class frmMain : Form
     {
+        // --- 1. KHAI BÁO BIẾN TOÀN CỤC (Theo bài mẫu) ---
+        // Thay 'QuanLyDiemDbContext' bằng tên class Context thật trong máy bạn
+        // QuanLyDiemDbContext context = new QuanLyDiemDbContext(); 
+        // Thêm dòng này để lưu tên đăng nhập hiện tại
+        public string TenDangNhap = "";
+
+        frmDangNhap dangNhap = null;
+        string hoVaTenNguoiDung = "";
         public frmMain()
         {
             InitializeComponent();
@@ -19,55 +27,126 @@ namespace QuanLyDiemTrungHoc.Forms
 
         private void OpenChildForm(Form childForm)
         {
-            // Nếu đã có form con đang mở thì đóng nó đi
             if (pnlContent.Controls.Count > 0)
             {
                 pnlContent.Controls[0].Dispose();
             }
-
             childForm.TopLevel = false;
             childForm.FormBorderStyle = FormBorderStyle.None;
             childForm.Dock = DockStyle.Fill;
-
             pnlContent.Controls.Add(childForm);
             pnlContent.Tag = childForm;
             childForm.BringToFront();
             childForm.Show();
         }
+
         // --- SỰ KIỆN LOAD FORM CHÍNH ---
         private void frmMain_Load(object sender, EventArgs e)
         {
-            // 1. Chạy đồng hồ
             timer1.Start();
-
-            // 2. Phân quyền (Giả sử bạn dùng class UserSession để lưu thông tin sau đăng nhập)
-            // Nếu chưa làm đăng nhập, bạn có thể gán cứng để test
-            lblNguoiDung.Text = "Người dùng: " + (UserSession.Username ?? "admin");
             lblNamHoc.Text = "Năm học: 2025-2026";
 
-            int quyen = UserSession.QuyenID; // 1: Admin, 2: GV, 3: HS
-            PhanQuyen(quyen);
+
+            this.Show();
+            ChuaDangNhap(); // Mờ hết menu đi
+            ThucHienDangNhap(); // Gọi bảng đăng nhập
         }
 
-        private void PhanQuyen(int quyenID)
+        // --- 2. HÀM ĐĂNG NHẬP (Logic giống bài mẫu bạn muốn) ---
+        private void ThucHienDangNhap()
         {
-            if (quyenID == 1) // Admin
+        LamLai:
+            if (dangNhap == null || dangNhap.IsDisposed)
+                dangNhap = new frmDangNhap();
+
+            if (dangNhap.ShowDialog() == DialogResult.OK)
             {
-                lblQuyen.Text = "Vai trò: Quản trị viên";
-                // Admin thấy hết, không cần ẩn gì
+                string tenDN = dangNhap.txtTenDangNhap.Text.Trim();
+                string mk = dangNhap.txtMatKhau.Text.Trim();
+
+                if (string.IsNullOrEmpty(tenDN))
+                {
+                    MessageBox.Show("Tên đăng nhập không được để trống!", "Lỗi");
+                    goto LamLai;
+                }
+
+                // Tạm thời gán cứng để bạn test giao diện, 
+                // sau này bạn mở đoạn code 'context' để check DB thật
+                if (tenDN == "admin" && mk == "123")
+                {
+                    hoVaTenNguoiDung = "Quản trị viên";
+                    QuyenAdmin();
+                }
+                else if (tenDN == "gv" && mk == "123")
+                {
+                    hoVaTenNguoiDung = "Giáo viên A";
+                    QuyenGiaoVien();
+                }
+                else if (tenDN == "hs" && mk == "123")
+                {
+                    hoVaTenNguoiDung = "Học sinh B";
+                    QuyenHocSinh();
+                }
+                else
+                {
+                    MessageBox.Show("Tài khoản hoặc mật khẩu sai!", "Lỗi");
+                    goto LamLai;
+                }
             }
-            else if (quyenID == 2) // Giáo viên
+            else
             {
-                lblQuyen.Text = "Vai trò: Giáo viên";
-                mnuQuanLy.Visible = false; // Ẩn menu quản lý hệ thống
-            }
-            else // Học sinh
-            {
-                lblQuyen.Text = "Vai trò: Học sinh";
-                mnuQuanLy.Visible = false;
-                mnuNghiepVu.Visible = false; // Hoặc chỉ hiện menu xem điểm
+                // Nếu bấm Hủy ở form Đăng nhập thì thoát luôn ứng dụng
+                Application.Exit();
             }
         }
+
+        // --- 3. CÁC HÀM PHÂN QUYỀN (Bật/Tắt Menu) ---
+        public void ChuaDangNhap()
+        {
+            mnuQuanLy.Enabled = false;
+            mnuNghiepVu.Enabled = false;
+            mnuBaoCao.Enabled = false;
+            lblNguoiDung.Text = "Chưa đăng nhập";
+        }
+
+        public void QuyenAdmin()
+        {
+            mnuQuanLy.Enabled = true;
+            mnuNghiepVu.Enabled = true;
+            mnuBaoCao.Enabled = true;
+            lblNguoiDung.Text = "Chào: " + hoVaTenNguoiDung;
+            lblQuyen.Text = "Vai trò: Quản trị";
+        }
+
+        public void QuyenGiaoVien()
+        {
+            // 1. Menu Quản lý: Chỉ cho xem Phân công
+            mnuQuanLy.Enabled = true;
+            mnuToChucTruongHoc.Visible = false; // Ẩn
+            mnuHoSoNhanSu.Visible = false;      // Ẩn
+            mnuPhanCongCongTac.Visible = true;  // Hiện để xem lịch dạy
+
+            // 2. Menu Nghiệp vụ: Cho phép vào nhập điểm/xem kết quả
+            mnuNghiepVu.Enabled = true;
+
+            lblQuyen.Text = "Vai trò: Giáo viên";
+        }
+
+        public void QuyenHocSinh()
+        {
+            // 1. Khóa sạch Quản lý
+            mnuQuanLy.Enabled = false;
+
+            // 2. Menu Nghiệp vụ: Chỉ để lại Kết quả học tập
+            mnuNghiepVu.Enabled = true;
+            // Giả sử trong Nghiệp vụ có: Nhập điểm, Kết quả học tập...
+            mnuSoDiem.Visible = false;       // Học sinh không được nhập điểm
+            mnuKetQuaHocTap.Visible = true;    // Hiện để học sinh xem điểm mình
+
+            lblQuyen.Text = "Vai trò: Học sinh";
+        }
+
+        // --- 4. SỰ KIỆN LOAD ---
 
 
         private void timer1_Tick(object sender, EventArgs e)
@@ -87,9 +166,27 @@ namespace QuanLyDiemTrungHoc.Forms
 
         private void mnuDangXuat_Click(object sender, EventArgs e)
         {
-            this.Close(); // Đóng form chính, quay lại form đăng nhập   
-        }
+            DialogResult dr = MessageBox.Show("Bạn có muốn đăng xuất tài khoản này?", "Xác nhận",
+                                         MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (dr == DialogResult.Yes)
+            {
+                // 1. Đóng form con đang mở (ví dụ form sổ điểm bạn đang mở trong ảnh)
+                if (pnlContent.Controls.Count > 0)
+                {
+                    pnlContent.Controls[0].Dispose();
+                }
 
+                // 2. Gọi hàm khóa hết menu lại
+                ChuaDangNhap();
+
+                // 3. Reset thông tin hiển thị bên dưới thanh trạng thái
+                lblNguoiDung.Text = "Chưa đăng nhập";
+                lblQuyen.Text = "---";
+
+                // 4. Bật lại bảng đăng nhập để người khác vào
+                ThucHienDangNhap();
+            }
+        }
         private void mnuLop_Click(object sender, EventArgs e)
         {
             OpenChildForm(new frmLop());
@@ -103,6 +200,20 @@ namespace QuanLyDiemTrungHoc.Forms
             {
                 Application.Exit();
             }
+        }
+
+        private void menuDangNhap_Click(object sender, EventArgs e)
+        {
+            ThucHienDangNhap();
+        }
+        // Biến này dùng để hứng tên đăng nhập từ Form chính truyền sang
+       // public string TenDangNhapDangDung = "";
+        private void menuDoiMatKhau_Click(object sender, EventArgs e)
+        {
+            frmDoiMatKhau frm = new frmDoiMatKhau();
+            // Giả sử ở Form Main bạn lưu tên người dùng trong biến 'tenUser'
+            frm.TenDangNhapDangDung = this.TenDangNhap;
+            frm.ShowDialog();
         }
     }
 }
